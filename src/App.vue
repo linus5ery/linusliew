@@ -148,6 +148,15 @@
               <li v-for="f in g.features" :key="f">{{ f }}</li>
             </ul>
             <p class="built-with">Android · Kotlin</p>
+            <a class="play-badge" :href="g.playUrl" target="_blank" rel="noopener" aria-label="Available on Google Play">
+              <svg viewBox="0 0 24 25" aria-hidden="true">
+                <path fill="#00a0ff" d="M1.2.6 13.1 12.5 1.2 24.4c-.3-.3-.4-.7-.4-1.2V1.8c0-.5.1-.9.4-1.2Z" />
+                <path fill="#00f076" d="M1.2.6c.5-.5 1.2-.5 2-.1l14 7.9-4.1 4.1Z" />
+                <path fill="#ff3a44" d="m1.2 24.4 11.9-11.9 4.1 4.1-14 7.9c-.8.4-1.5.4-2-.1Z" />
+                <path fill="#ffd500" d="m17.2 8.4 4.7 2.7c1.3.7 1.3 2.1 0 2.8l-4.7 2.7-4.1-4.1Z" />
+              </svg>
+              <span><small>Available on</small><b>Google Play</b></span>
+            </a>
           </div>
 
           <div class="game">
@@ -291,6 +300,7 @@ const PAIR_GAMES = [
     title: 'Guess Better Food',
     theme: 'product-food',
     logo: require('./assets/gbf-logo.png'),
+    playUrl: 'https://play.google.com/store/apps/details?id=com.linusliew.gbf',
     noun: 'food',
     summary: 'An Android food game I built. Two foods appear and you pick the better one: healthier, more delicious or more energy. Try a round right here.',
     blurb: 'Broccoli or donut? Banana or cucumber? Learn what is on your plate one choice at a time.',
@@ -319,6 +329,7 @@ const PAIR_GAMES = [
     title: 'Guess Better Animal',
     theme: 'product-animal',
     logo: require('./assets/gba-logo.png'),
+    playUrl: 'https://play.google.com/store/apps/details?id=com.linusliew.gba',
     noun: 'animal',
     summary: 'An Android animal game I built. Two animals appear and you pick the better one: stronger, bigger or longer-lived. Try a round right here.',
     blurb: 'Lion or cat? Whale or shark? Learn fun animal facts one choice at a time.',
@@ -474,7 +485,7 @@ export default {
         { label: 'Email', value: 'jlinuskl2@gmail.com', href: 'mailto:jlinuskl2@gmail.com' },
         { label: 'GitHub', value: 'github.com/linus5ery', href: 'https://github.com/linus5ery' },
         { label: 'LinkedIn', value: 'linkedin.com/in/linusliewkaile', href: 'https://www.linkedin.com/in/linusliewkaile' }, 
-        { label: 'X', value: 'x.com/linus5ery', href: 'https://x.com/linus5ery' },
+        { label: 'TikTok', value: 'tiktok.com/linus5ery1', href: 'https://www.tiktok.com/@linus5ery1' },
       ],
     };
   },
