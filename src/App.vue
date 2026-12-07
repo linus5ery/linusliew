@@ -9,7 +9,7 @@
         <button class="menu-btn" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen">Menu</button>
         <ul :class="{ open: menuOpen }">
           <li v-for="l in links" :key="l.id">
-            <a :href="'#' + l.id" :class="{ active: activeId === l.id }" @click="menuOpen = false">{{ l.label }}</a>
+            <a :href="'#' + l.id" :class="{ active: activeId === l.id }" @click="menuOpen = false"><span>{{ l.label }}</span></a>
           </li>
         </ul>
       </div>
@@ -267,6 +267,8 @@
         <span>Freelance developer · Python, PHP & Vue</span>
       </div>
     </footer>
+
+    <div ref="cursor" class="cursor" aria-hidden="true"></div>
   </div>
 </template>
 
@@ -500,12 +502,82 @@ export default {
   mounted() {
     this.startTyping();
     this.watchSections();
+    this.startCursor();
   },
   beforeUnmount() {
     clearTimeout(this.typeTimer);
     if (this.observer) this.observer.disconnect();
+    if (this.stopCursor) this.stopCursor();
   },
   methods: {
+    // Custom mint circle cursor that blurs whatever sits under it (mouse / trackpad only).
+    // Custom mint circle cursor that blurs whatever sits under it, plus a torchlight
+    // glow on the card under the pointer (mouse / trackpad only).
+    // Lightweight: one rAF per frame at most, and only the lit cards get touched.
+    startCursor() {
+      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      const el = this.$refs.cursor;
+      const root = document.documentElement;
+      root.classList.add('has-cursor');
+      // Cards get a glow behind their content; headings and intro text light up letter by letter.
+      const TORCH = '.service, .value, .job, .contact-item, .product, .opt, .strip .wrap > div, .hero h1, .hero .typed, .hero .lead, .eyebrow, .head h2, .head p';
+      let x = 0;
+      let y = 0;
+      let target = null;
+      let lit = [];
+      let frame = 0;
+      const render = () => {
+        frame = 0;
+        el.style.transform = `translate(${x}px, ${y}px)`;
+        // Light the card under the pointer and any card it sits inside (e.g. an option inside a game).
+        const next = [];
+        for (let n = target && target.closest(TORCH); n; n = n.parentElement && n.parentElement.closest(TORCH)) next.push(n);
+        lit.forEach((n) => { if (!next.includes(n)) n.classList.remove('torch-on'); });
+        next.forEach((n) => {
+          const r = n.getBoundingClientRect();
+          n.style.setProperty('--tx', `${x - r.left}px`);
+          n.style.setProperty('--ty', `${y - r.top}px`);
+          n.classList.add('torch-on');
+        });
+        lit = next;
+      };
+      const queue = () => { if (!frame) frame = requestAnimationFrame(render); };
+      const move = (e) => {
+        x = e.clientX;
+        y = e.clientY;
+        target = e.target;
+        el.classList.add('visible');
+        queue();
+      };
+      // Scrolling moves cards under a still pointer, so re-check what is under it.
+      const scroll = () => {
+        if (!el.classList.contains('visible')) return;
+        target = document.elementFromPoint(x, y);
+        queue();
+      };
+      const hide = () => {
+        el.classList.remove('visible');
+        target = null;
+        queue();
+      };
+      const down = () => el.classList.add('pressed');
+      const up = () => el.classList.remove('pressed');
+      window.addEventListener('mousemove', move, { passive: true });
+      window.addEventListener('scroll', scroll, { passive: true });
+      document.addEventListener('mouseleave', hide);
+      window.addEventListener('mousedown', down);
+      window.addEventListener('mouseup', up);
+      this.stopCursor = () => {
+        cancelAnimationFrame(frame);
+        root.classList.remove('has-cursor');
+        lit.forEach((n) => n.classList.remove('torch-on'));
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('scroll', scroll);
+        document.removeEventListener('mouseleave', hide);
+        window.removeEventListener('mousedown', down);
+        window.removeEventListener('mouseup', up);
+      };
+    },
     pick(o) {
       this.picked = o;
       if (o === this.current.answer) {
@@ -610,7 +682,7 @@ export default {
 </script>
 
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=Dancing+Script:wght@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=Dancing+Script:wght@700&display=swap");
 
 /* Same layout as AY-Tech, recoloured for Linus Liew: deep green-charcoal page, emerald accent, warm cream text. */
 :root {
@@ -652,9 +724,17 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; text-wrap: bal
 .nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 10px; position: relative; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: .02em; }
 .brand img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; }
-.nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; font-weight: 500; }
+.nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; font-weight: 700; }
 .nav ul a { text-decoration: none; color: var(--muted); }
-.nav ul a:hover, .nav ul a.active { color: var(--fg); }
+/* Text fills with the accent colour from left to right on hover / active */
+.nav ul a span {
+  background: linear-gradient(to right, var(--accent) 50%, var(--muted) 50%);
+  background-size: 200% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  transition: background-position 500ms ease;
+}
+.nav ul a:hover span, .nav ul a:focus-visible span, .nav ul a.active span { background-position: 0 0; }
 .menu-btn { display: none; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
 
 /* Hero */
@@ -829,10 +909,44 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
   section.block { padding-block: 64px; }
 }
 @media (max-width: 420px) { .options { grid-template-columns: 1fr; } }
+/* Custom cursor: mint circle that blurs everything underneath it */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.cursor {
+  position: fixed; top: 0; left: 0; z-index: 9999; pointer-events: none;
+  width: 0; height: 0; opacity: 0; transition: opacity .2s ease;
+}
+.cursor.visible { opacity: 1; }
+.cursor::before {
+  content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(166, 232, 189, .3);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: transform .2s ease, background-color .2s ease;
+}
+.cursor.pressed::before { transform: scale(.9); }
+
+/* Torchlight: a 200px dark green glow on the card under the cursor (position set from JS) */
+.has-cursor :where(.service, .value, .job, .contact-item, .product, .opt, .strip .wrap > div) { position: relative; }
+.has-cursor :where(.service, .value, .job, .contact-item, .product, .opt, .strip .wrap > div)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(200px circle at var(--tx, 50%) var(--ty, 50%), rgba(47, 158, 90, .3), transparent 100%);
+  opacity: 0; transition: opacity .3s ease;
+}
+.has-cursor .torch-on::after { opacity: 1; }
+
+/* Torchlight on text: letters within 200px of the cursor light up dark green (Home hero + section headings) */
+@property --tg { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.has-cursor :where(.hero h1, .hero .typed, .hero .lead, .eyebrow, .head h2, .head p) {
+  background-image: radial-gradient(200px circle at var(--tx, 50%) var(--ty, 50%), var(--tg), transparent), linear-gradient(currentColor, currentColor);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  transition: --tg .3s ease;
+}
+.has-cursor .torch-on:where(.hero h1, .hero .typed, .hero .lead, .eyebrow, .head h2, .head p) { --tg: #2f9e5a; }
+
 @media (prefers-reduced-motion: reduce) {
   .opt:hover:not(:disabled) { transform: none; }
   .portrait, .caret { animation: none; }
   html { scroll-behavior: auto; }
   .btn:hover { transform: none; }
+  .nav ul a span { transition: none; }
 }
 </style>
